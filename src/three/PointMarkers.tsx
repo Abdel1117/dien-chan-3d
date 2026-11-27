@@ -2,6 +2,7 @@
 
 import type { ViewerPoint } from "./types";
 
+/** Marker radius in model units (about 2.4 mm on the face): easy to see and tap. */
 const RADIUS = 0.008;
 
 function color(p: ViewerPoint, selected: boolean) {
@@ -21,12 +22,14 @@ export function PointMarkers({
   draft,
   clickable,
   onSelect,
+  radius = RADIUS,
 }: {
   points: ViewerPoint[];
   selectedId?: string | null;
   draft?: ViewerPoint | null;
   clickable: boolean;
   onSelect?: (id: string) => void;
+  radius?: number;
 }) {
   const all = draft ? [...points.filter((p) => p.id !== draft.id), draft] : points;
   return (
@@ -53,7 +56,7 @@ export function PointMarkers({
                 : undefined
             }
           >
-            <sphereGeometry args={[selected ? RADIUS * 1.4 : RADIUS, 16, 12]} />
+            <sphereGeometry args={[selected ? radius * 1.4 : radius, 16, 12]} />
             <meshBasicMaterial
               color={color(p, selected)}
               transparent={Boolean(p.ghost)}

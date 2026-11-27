@@ -26,6 +26,8 @@ export type HeadViewerProps = {
   onPickSurface?: (hit: SurfaceHit) => void;
   /** Turns the camera towards this spot when it changes. */
   focus?: Vec3 | null;
+  /** Radius of the point markers, in model units. Smaller where points are dense. */
+  markerRadius?: number;
 };
 
 /**
@@ -44,6 +46,7 @@ export default function HeadViewer({
   onSelectPoint,
   onPickSurface,
   focus,
+  markerRadius,
 }: HeadViewerProps) {
   const t = useTranslations("Viewer");
   const [view, setView] = useState<ViewName>("face");
@@ -70,6 +73,7 @@ export default function HeadViewer({
           draft={draft}
           clickable={!onPickSurface}
           onSelect={onSelectPoint}
+          radius={markerRadius}
         />
         <CameraRig view={view} viewNonce={nonce} focus={focus} />
       </Canvas>

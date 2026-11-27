@@ -34,6 +34,12 @@ const buttonClass =
 
 const vec = (x: number, y: number, z: number): Vec3 => [x, y, z];
 
+/**
+ * All the chart's points are shown here, some 2 to 3 mm apart: smaller
+ * markers than in a parcours (about 1.2 mm on the face instead of 2.4 mm).
+ */
+const MARKER_RADIUS = 0.004;
+
 /** A point's marker, plus its paler mirror image when it exists on both sides. */
 function markers(id: string, position: Vec3, normal: Vec3, cote: Cote, obsolete = false): ViewerPoint[] {
   const point: ViewerPoint = { id, group: id, position, normal, obsolete };
@@ -208,6 +214,7 @@ export function PointEditor() {
     <div className="flex h-[calc(100dvh-57px)] flex-col lg:flex-row">
       <div className="h-[45%] min-h-0 flex-none lg:h-full lg:flex-1">
         <HeadViewerClient
+          markerRadius={MARKER_RADIUS}
           points={viewerPoints}
           selectedId={draftId}
           draft={draftMarker}
