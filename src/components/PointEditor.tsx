@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { LOCALE_LABELS, routing, type Locale } from "@/i18n/routing";
+import { reflection, storedSide, suggestCote } from "@/lib/cote";
 import { HEAD_MODEL_VERSION } from "@/lib/model";
 import { createClient } from "@/lib/supabase/client";
 import { deletePoint, savePoint } from "@/lib/supabase/queries";
-import type { PointRow, PointTraductionRow } from "@/lib/supabase/types";
+import type { Cote, PointRow, PointTraductionRow } from "@/lib/supabase/types";
 import { HeadViewerClient } from "@/three/HeadViewerClient";
 import type { SurfaceHit, Vec3, ViewerPoint } from "@/three/types";
 
@@ -15,8 +16,11 @@ type Draft = {
   id?: string;
   numero: string;
   hit: SurfaceHit | null;
+  cote: Cote;
   texts: Record<Locale, Texts>;
 };
+
+const COTES: Cote[] = ["les_deux", "central", "droite", "gauche"];
 
 const emptyTexts = (): Record<Locale, Texts> =>
   Object.fromEntries(
@@ -29,6 +33,13 @@ const buttonClass =
   "rounded-full px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900 disabled:opacity-50";
 
 const vec = (x: number, y: number, z: number): Vec3 => [x, y, z];
+
+/** A point's marker, plus its paler mirror image when it exists on both sides. */
+function markers(id: string, position: Vec3, normal: Vec3, cote: Cote, obsolete = false): ViewerPoint[] {
+  const point: ViewerPoint = { id, group: id, position, normal, obsolete };
+  const other = reflection(position, normal, cote);
+  return other ? [point, { ...point, id: `${id}:mirror`, ...other, ghost: true }] : [point];
+}
 
 /** Point numbers follow the Bùi Quốc Châu chart: sort 2 before 10. */
 const byNumero = (a: PointRow, b: PointRow) =>
@@ -65,20 +76,29 @@ export function PointEditor() {
     void reload();
   }, [reload]);
 
-  const viewerPoints: ViewerPoint[] = rows.map((r) => ({
-    id: r.id,
-    position: vec(r.pos_x, r.pos_y, r.pos_z),
-    normal: vec(r.normal_x, r.normal_y, r.normal_z),
-    obsolete: r.model_version !== HEAD_MODEL_VERSION,
-  }));
-
-  const draftMarker: ViewerPoint | null = draft?.hit
-    ? { id: draft.id ?? "draft", position: draft.hit.position, normal: draft.hit.normal }
-    : null;
+  // The point being edited is drawn from the draft, so it moves as it changes.
+  const draftId = draft ? draft.id ?? "draft" : null;
+  const draftMarkers =
+    draft?.hit && draftId ? markers(draftId, draft.hit.position, draft.hit.normal, draft.cote) : [];
+  const viewerPoints: ViewerPoint[] = [
+    ...rows
+      .filter((r) => r.id !== draft?.id)
+      .flatMap((r) =>
+        markers(
+          r.id,
+          vec(r.pos_x, r.pos_y, r.pos_z),
+          vec(r.normal_x, r.normal_y, r.normal_z),
+          r.cote,
+          r.model_version !== HEAD_MODEL_VERSION,
+        ),
+      ),
+    ...draftMarkers.slice(1),
+  ];
+  const draftMarker: ViewerPoint | null = draftMarkers[0] ?? null;
 
   function startNew() {
     setMessage(null);
-    setDraft({ numero: "", hit: null, texts: emptyTexts() });
+    setDraft({ numero: "", hit: null, cote: "les_deux", texts: emptyTexts() });
     setPlacing(true);
   }
 
@@ -107,8 +127,14 @@ export function PointEditor() {
         position: vec(row.pos_x, row.pos_y, row.pos_z),
         normal: vec(row.normal_x, row.normal_y, row.normal_z),
       },
+      cote: row.cote,
       texts,
     });
+  }
+
+  /** A one-sided or two-sided point is kept on the side it is stored on. */
+  function setCote(cote: Cote) {
+    setDraft((d) => d && { ...d, cote, hit: d.hit && storedSide(d.hit, cote) });
   }
 
   function setText(locale: Locale, field: keyof Texts, value: string) {
@@ -145,6 +171,7 @@ export function PointEditor() {
         position: { x: draft.hit.position[0], y: draft.hit.position[1], z: draft.hit.position[2] },
         normal: { x: draft.hit.normal[0], y: draft.hit.normal[1], z: draft.hit.normal[2] },
         modelVersion: HEAD_MODEL_VERSION,
+        cote: draft.cote,
         translations,
       });
       await reload();
@@ -182,13 +209,17 @@ export function PointEditor() {
       <div className="h-[45%] min-h-0 flex-none lg:h-full lg:flex-1">
         <HeadViewerClient
           points={viewerPoints}
-          selectedId={draft?.id ?? null}
+          selectedId={draftId}
           draft={draftMarker}
           onSelectPoint={placing ? undefined : select}
           onPickSurface={
             placing
               ? (hit) => {
-                  setDraft((d) => d && { ...d, hit });
+                  setDraft((d) => {
+                    if (!d) return d;
+                    const cote = suggestCote(hit.position[0], d.cote);
+                    return { ...d, cote, hit: storedSide(hit, cote) };
+                  });
                   setPlacing(false);
                 }
               : undefined
@@ -277,6 +308,21 @@ export function PointEditor() {
               >
                 {placing ? t("cancelPlace") : draft.hit ? t("movePoint") : t("placePoint")}
               </button>
+            </div>
+
+            <div>
+              <label htmlFor="cote" className="text-sm font-medium text-stone-800">{t("cote")}</label>
+              <select
+                id="cote"
+                value={draft.cote}
+                onChange={(e) => setCote(e.target.value as Cote)}
+                className={inputClass}
+              >
+                {COTES.map((c) => (
+                  <option key={c} value={c}>{t(`cote_${c}`)}</option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-stone-500">{t("coteHint")}</p>
             </div>
 
             {routing.locales.map((l) => (

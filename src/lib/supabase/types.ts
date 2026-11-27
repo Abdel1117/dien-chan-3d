@@ -18,6 +18,8 @@ export type PointRow = {
   normal_y: number;
   normal_z: number;
   model_version: string;
+  /** Where the point exists on the face; les_deux points are stored on the person's left. */
+  cote: Cote;
 } & Timestamps;
 
 export type PointTraductionRow = {

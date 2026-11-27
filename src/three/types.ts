@@ -13,4 +13,6 @@ export type ViewerPoint = {
   next?: boolean;
   /** Placed on another version of the model: shown greyed out. */
   obsolete?: boolean;
+  /** Mirror image of a point stored on the other side: shown paler. */
+  ghost?: boolean;
 };

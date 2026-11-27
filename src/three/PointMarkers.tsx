@@ -54,7 +54,11 @@ export function PointMarkers({
             }
           >
             <sphereGeometry args={[selected ? RADIUS * 1.4 : RADIUS, 16, 12]} />
-            <meshBasicMaterial color={color(p, selected)} />
+            <meshBasicMaterial
+              color={color(p, selected)}
+              transparent={Boolean(p.ghost)}
+              opacity={p.ghost ? 0.4 : 1}
+            />
           </mesh>
         );
       })}

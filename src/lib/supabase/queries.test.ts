@@ -52,7 +52,7 @@ function fakeClient(
 
 const point = (id: string, numero: string) => ({
   id, numero, pos_x: 0, pos_y: 0, pos_z: 0, normal_x: 0, normal_y: 0, normal_z: 1,
-  model_version: "provisoire", created_at: "", updated_at: "",
+  model_version: "provisoire", cote: "central" as const, created_at: "", updated_at: "",
 });
 
 describe("pickTranslation", () => {
@@ -140,13 +140,14 @@ describe("writes", () => {
       position: { x: 1, y: 2, z: 3 },
       normal: { x: 0, y: 0, z: 1 },
       modelVersion: "provisoire",
+      cote: "droite",
       translations: { fr: { nom: "Nom" }, en: { nom: "Name", zone: "Zone" } },
     });
     expect(id).toBe("new-id");
     expect(calls[0].table).toBe("points");
     expect(calls[0].ops[0]).toEqual([
       "insert",
-      [expect.objectContaining({ numero: "T9", pos_x: 1, pos_y: 2, pos_z: 3, model_version: "provisoire" })],
+      [expect.objectContaining({ numero: "T9", pos_x: 1, pos_y: 2, pos_z: 3, model_version: "provisoire", cote: "droite" })],
     ]);
     const insert = calls.find((c) => c.table === "points_traductions" && c.ops[0][0] === "insert");
     expect(insert?.ops[0][1]).toEqual([
@@ -161,7 +162,7 @@ describe("writes", () => {
     const { client, calls } = fakeClient({});
     await savePoint(client, {
       id: "p1", numero: "T1", position: { x: 0, y: 0, z: 0 },
-      normal: { x: 0, y: 0, z: 1 }, modelVersion: "v", translations: {},
+      normal: { x: 0, y: 0, z: 1 }, modelVersion: "v", cote: "central", translations: {},
     });
     expect(calls[0].ops.map(([o]) => o)).toContain("update");
     expect(calls[0].ops).toContainEqual(["eq", ["id", "p1"]]);

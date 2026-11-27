@@ -1,11 +1,11 @@
 -- Test data. ENTIRELY FICTITIOUS: not real Dien Chan points, positions or
 -- indications. Positions are arbitrary values near the provisional head.
 
-insert into public.points (id, numero, pos_x, pos_y, pos_z, normal_x, normal_y, normal_z, model_version)
+insert into public.points (id, numero, pos_x, pos_y, pos_z, normal_x, normal_y, normal_z, model_version, cote)
 values
-  ('00000000-0000-4000-8000-000000000001', 'T1',  0.00,  0.28, 0.30975, -0.0271, 0.3609, 0.9322, 'head-v1'),
-  ('00000000-0000-4000-8000-000000000002', 'T2',  0.13, -0.07, 0.23497, 0.8340, -0.2163, 0.5077, 'head-v1'),
-  ('00000000-0000-4000-8000-000000000003', 'T3', -0.13, -0.07, 0.23497, -0.8340, -0.2163, 0.5077, 'head-v1');
+  ('00000000-0000-4000-8000-000000000001', 'T1',  0.00,  0.28, 0.30975, -0.0271, 0.3609, 0.9322, 'head-v1', 'central'),
+  ('00000000-0000-4000-8000-000000000002', 'T2',  0.13, -0.07, 0.23497, 0.8340, -0.2163, 0.5077, 'head-v1', 'gauche'),
+  ('00000000-0000-4000-8000-000000000003', 'T3', -0.13, -0.07, 0.23497, -0.8340, -0.2163, 0.5077, 'head-v1', 'droite');
 
 insert into public.points_traductions (point_id, locale, nom, zone, description)
 values

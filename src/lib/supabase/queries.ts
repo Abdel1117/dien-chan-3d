@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { pickTranslation } from "./i18n";
 import type {
   Categorie,
+  Cote,
   Database,
   EtapeRow,
   EtapeTraductionRow,
@@ -209,6 +210,7 @@ export type PointInput = {
   position: { x: number; y: number; z: number };
   normal: { x: number; y: number; z: number };
   modelVersion: string;
+  cote: Cote;
   translations: Translations<{
     nom: string;
     zone?: string | null;
@@ -226,6 +228,7 @@ export async function savePoint(client: Client, input: PointInput): Promise<stri
     normal_y: input.normal.y,
     normal_z: input.normal.z,
     model_version: input.modelVersion,
+    cote: input.cote,
   };
   const saved = unwrap(
     await (input.id
